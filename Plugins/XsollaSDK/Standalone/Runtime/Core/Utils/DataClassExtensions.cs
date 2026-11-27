@@ -40,6 +40,7 @@ namespace Xsolla.Core
 				case SocialProvider.Yandex: return "yandex";
 				case SocialProvider.YouTube: return "youtube";
 				case SocialProvider.Apple: return "apple";
+				case SocialProvider.Xsolla: return "xsolla";
 				default: throw new Exception(provider.ToString());
 			}
 		}

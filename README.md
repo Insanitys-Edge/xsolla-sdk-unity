@@ -32,7 +32,7 @@ Xsolla Mobile SDK provides a Unity IAP-compatible purchasing module for in-game 
 - 130+ currencies including local and alternative payment methods
 - Built-in anti-fraud protection
 - 25+ languages supported out of the box
-- Player authentication (Xsolla Login widget, social login, custom tokens)
+- Player authentication (Xsolla Login widget, Xsolla ID, social login, custom tokens)
 - Product catalog and virtual items
 - Buy Button and Web Shop integration
 
@@ -143,6 +143,79 @@ public void OnPurchaseFailed(Product product, PurchaseFailureReason reason)
 ```
 
 > For the full integration guide, see the [SDK Documentation](https://developers.xsolla.com/sdk/).
+
+## Sign in with Xsolla ID
+
+Xsolla ID is the Xsolla account players use across Xsolla products. `XsollaLoginClient.LoginWithXsollaId` takes the player straight to the Xsolla ID sign-in page, skipping the Xsolla Login widget.
+
+| Platform | Support |
+| --- | --- |
+| Windows, macOS | Yes. The page opens in the system browser, and the redirect comes back the way it does for the Xsolla Login widget. |
+| WebGL | Yes. The page opens in the same pop-up as the Xsolla Login widget. |
+| Unity Editor | Only with a deep link URL set for the Editor. Without one, the call fails; it does not fall back to a device ID sign-in. |
+| Android, iOS | No: the native Xsolla SDK exposes no Xsolla ID sign-in to Unity, so the call fails. Use `Login()`: with Xsolla enabled in the Login project, the Xsolla Login widget offers Xsolla ID among its social sign-ins. |
+
+### Set up the Login project
+
+In Publisher Account, open your Login project and click **Configure**:
+
+1. Make sure Xsolla Wallet authentication is turned off. Xsolla ID works only while it is off, and it is off by default for new projects.
+   > **Warning:** Turning off Xsolla Wallet authentication is permanent. To turn it back on, you must contact your Customer Success Manager.
+2. Under **Authentication > Social login**, select **Xsolla**, click the ⚙ icon, and click **Connect**.
+3. Under **Authentication > Callback URLs**, list the redirect URL the SDK uses:
+   - Windows, macOS: the same redirect URL you use for the Xsolla Login widget.
+   - WebGL: `<your page origin>/xl-widget.html`, the proxy page the SDK adds to WebGL builds.
+
+See [How to integrate user authentication via Xsolla ID](https://developers.xsolla.com/authenticate-users/login/how-to/xsolla-id-login/).
+
+### Sign in
+
+```csharp
+using UnityEngine;
+using Xsolla.SDK.Common;
+using Xsolla.SDK.Login;
+
+var settings = XsollaClientSettings.Builder.Create()
+    .SetProjectId(77640)
+    .SetLoginId("026201e3-7e40-11ea-a85b-42010aa80004")
+    .SetOAuthClientId(57) // optional: without an OAuth 2.0 client, sign-in returns a JWT with no refresh token
+    .Build();
+
+var configuration = XsollaClientConfiguration.Builder.Create()
+    .SetSettings(settings)
+    .SetSandbox(true)
+    .Build();
+
+var loginClient = XsollaLoginClient.Builder.Create()
+    .SetConfiguration(configuration)
+    .Build();
+
+// Reuse a saved session if there is one, otherwise ask the player to sign in with Xsolla ID.
+loginClient.LoginSilently((token, error) =>
+{
+    if (error == null)
+    {
+        OnSignedIn(token);
+        return;
+    }
+
+    loginClient.LoginWithXsollaId((xsollaIdToken, xsollaIdError) =>
+    {
+        if (xsollaIdError != null)
+        {
+            // "Cancel" when the player closed the sign-in page.
+            Debug.LogWarning($"Xsolla ID sign-in failed: {xsollaIdError.message}");
+            return;
+        }
+
+        OnSignedIn(xsollaIdToken);
+    });
+});
+```
+
+`OnSignedIn` stands for your own code. To make purchases as that player, pass `token.accessToken` to `XsollaClientConfiguration.Builder.SetAccessToken` before you initialize Unity Purchasing, or to `XsollaStoreClient.UpdateAccessToken` afterwards.
+
+If **Embed social network JWT token** is on under **Authentication > Social login**, the user JWT carries the player's Xsolla ID token. The SDK already keeps that embedded token fresh when it restores a saved session.
 
 ## Support
 

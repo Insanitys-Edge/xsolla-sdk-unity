@@ -22,10 +22,17 @@ namespace Xsolla.Auth
 		private readonly string Locale;
 		private readonly SdkType SdkType;
 		private readonly XsollaSettings Settings;
+
+		/// <summary>
+		/// <see cref="SocialProvider.None"/> for the Xsolla Login widget, otherwise the provider whose sign-in page opens
+		/// in its place, such as Xsolla ID.
+		/// </summary>
+		private readonly SocialProvider Provider;
+
 		private string LaunchRedirectUrl;
 		private string LaunchState;
 
-		public StandaloneWidgetAuthenticator(XsollaSettings settings, Action onSuccessCallback, Action<Error> onErrorCallback, Action onCancelCallback, string locale, SdkType sdkType)
+		public StandaloneWidgetAuthenticator(XsollaSettings settings, Action onSuccessCallback, Action<Error> onErrorCallback, Action onCancelCallback, string locale, SdkType sdkType, SocialProvider socialProvider = SocialProvider.None)
 		{
 			OnSuccessCallback = onSuccessCallback;
 			OnErrorCallback = onErrorCallback;
@@ -33,6 +40,7 @@ namespace Xsolla.Auth
 			Locale = locale;
 			SdkType = sdkType;
 			Settings = settings;
+			Provider = socialProvider;
 		}
 
 		public void Launch()
@@ -49,7 +57,18 @@ namespace Xsolla.Auth
 
 			LaunchState = OAuthState.Resolve(null);
 
-			var url = new UrlBuilder("https://login-widget.xsolla.com/latest/")
+			var url = Provider == SocialProvider.None
+				? BuildWidgetUrl()
+				: BuildSocialProviderUrl();
+
+			XsollaWebBrowser.Open(url);
+			SubscribeToBrowser();
+			XsollaWebBrowser.InAppBrowser?.UpdateSize(820, 840);
+		}
+
+		private string BuildWidgetUrl()
+		{
+			return new UrlBuilder("https://login-widget.xsolla.com/latest/")
 				.AddProjectId(Settings.LoginId)
 				.AddClientId(Settings.OAuthClientId)
 				.AddResponseType("code")
@@ -58,10 +77,17 @@ namespace Xsolla.Auth
 				.AddScope("offline")
 				.AddLocale(Locale)
 				.Build();
+		}
 
-			XsollaWebBrowser.Open(url);
-			SubscribeToBrowser();
-			XsollaWebBrowser.InAppBrowser?.UpdateSize(820, 840);
+		/// <summary>
+		/// The provider's sign-in page, which redirects to <see cref="LaunchRedirectUrl"/> as the widget does: with a
+		/// code and this sign-in's state for an OAuth 2.0 client, otherwise with a token.
+		/// </summary>
+		private string BuildSocialProviderUrl()
+		{
+			return Settings.OAuthClientId > 0
+				? XsollaAuth.GetSocialNetworkAuthUrl(Settings, Provider, LaunchRedirectUrl, LaunchState)
+				: XsollaAuth.GetSocialNetworkJwtAuthUrl(Settings, Provider, LaunchRedirectUrl);
 		}
 
 		/// <summary>

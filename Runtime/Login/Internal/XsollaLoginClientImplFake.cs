@@ -24,6 +24,12 @@ namespace Xsolla.SDK.Login
             onSuccess?.Invoke(XsollaLoginToken.Empty);
         }
 
+        public void LoginWithXsollaId(XsollaClientConfiguration configuration, LoginResultFunc onSuccess, ErrorFunc onError)
+        {
+            XsollaLogger.Debug(Tag, "LoginWithXsollaId");
+            onSuccess?.Invoke(XsollaLoginToken.Empty);
+        }
+
         public void ClearToken(XsollaClientConfiguration configuration, ClearTokenResultFunc onSuccess, ErrorFunc onError)
         {
             XsollaLogger.Debug(Tag, "ClearToken");

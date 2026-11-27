@@ -67,6 +67,13 @@ namespace Xsolla.SDK.Login
             );
         }
 
+        public void LoginWithXsollaId(XsollaClientConfiguration configuration, LoginResultFunc onSuccess, ErrorFunc onError)
+        {
+            var error = XsollaLoginClientHelpers.XsollaIdNotSupportedMessage("iOS");
+            XsollaLogger.Warning(Tag, $"{nameof(LoginWithXsollaId)}: {error}");
+            onError?.Invoke(error);
+        }
+
         [DllImport("__Internal")]
         private static extern void _XsollaUnityBridgeClearToken(string configJson, XsollaClientBridgeHelpersIOS.XsollaUnityBridgeJsonCallbackDelegate callback, Int64 callbackData);
 

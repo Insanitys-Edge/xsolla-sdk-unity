@@ -1,12 +1,18 @@
 mergeInto(LibraryManager.library, {
-    OpenXsollaLoginWidgetPopup: function (projectIdPtr, localePtr) {
+    OpenXsollaLoginWidgetPopup: function (projectIdPtr, localePtr, socialProviderPtr) {
         
         var projectId = UTF8ToString(projectIdPtr);
         var locale = UTF8ToString(localePtr);
+        // Empty for the Xsolla Login widget; otherwise the provider whose sign-in page the
+        // proxy page opens instead, such as "xsolla" for Xsolla ID.
+        var socialProvider = UTF8ToString(socialProviderPtr);
         
         var popupUrl = window.location.origin + "/xl-widget.html?project_id=" + projectId;
         if (locale != null && locale !== "") {
             popupUrl += "&locale=" + locale;
+        }
+        if (socialProvider != null && socialProvider !== "") {
+            popupUrl += "&social_provider=" + encodeURIComponent(socialProvider);
         }
                 
         var popup = window.open(

@@ -121,6 +121,20 @@ namespace Xsolla.SDK.Login
             );
 
         /// <summary>
+        /// Signs the user in with Xsolla ID, the Xsolla account players use across Xsolla products, using the default configuration.
+        /// </summary>
+        /// <remarks>
+        /// Same as <see cref="LoginWithXsollaId(XsollaClientConfiguration, Action{XsollaLoginToken, XsollaLoginClientError})"/>,
+        /// which says what each platform supports and what the Login project needs.
+        /// </remarks>
+        /// <param name="completionHandler">Callback invoked with token or error.</param>
+        public void LoginWithXsollaId(Action<XsollaLoginToken, XsollaLoginClientError> completionHandler) =>
+            _settingsFuture.OnComplete(
+                onError: error => completionHandler?.Invoke(null, XsollaLoginClientError.Message(error)),
+                onSuccess: configuration => LoginWithXsollaId(configuration, completionHandler)
+            );
+
+        /// <summary>
         /// Performs login using the specified configuration.
         /// </summary>
         /// <param name="configuration">The login configuration.</param>
@@ -172,6 +186,53 @@ namespace Xsolla.SDK.Login
             XsollaLogger.Apply(configuration);
 
             _loginImpl.LoginWithSocialAccount(configuration, provider, token,
+                onSuccess: token => completionHandler?.Invoke(token, null),
+                onError: error => completionHandler?.Invoke(null, XsollaLoginClientError.Message(error))
+            );
+        }
+
+        /// <summary>
+        /// Signs the user in with Xsolla ID, the Xsolla account players use across Xsolla products, using the
+        /// provided Xsolla client configuration. The user goes straight to the Xsolla ID sign-in page, without the
+        /// Xsolla Login widget.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// Supported on Win/Mac and WebGL. Win/Mac open the Xsolla ID page in the system browser and take the redirect
+        /// back the way <see cref="Login(Action{XsollaLoginToken, XsollaLoginClientError})"/> does for the widget, so
+        /// they need the same redirect setup. In the Editor, that means a deep link URL set for the Editor; without
+        /// one, this method fails instead of falling back to a device ID sign-in. WebGL opens the page in the same
+        /// pop-up as the widget.
+        /// </para>
+        /// <para>
+        /// On Android and iOS, the sign-in runs in the native Xsolla SDK, which exposes no Xsolla ID sign-in to Unity,
+        /// so this method fails. Call <see cref="Login(Action{XsollaLoginToken, XsollaLoginClientError})"/> there: with
+        /// Xsolla enabled in the Login project, the Xsolla Login widget offers Xsolla ID among its social sign-ins.
+        /// </para>
+        /// <para>
+        /// It always opens the sign-in page. To reuse a saved session first, call
+        /// <see cref="LoginSilently(Action{XsollaLoginToken, XsollaLoginClientError})"/> and fall back to this method.
+        /// </para>
+        /// <para>
+        /// The Login project needs <b>Xsolla</b> enabled under <b>Authentication > Social login</b> in Publisher
+        /// Account, and Xsolla Wallet authentication turned off. The redirect URL the SDK uses (or, on WebGL,
+        /// <c>&lt;your page origin&gt;/xl-widget.html</c>) must be listed among the project's callback URLs.
+        /// See <see href="https://developers.xsolla.com/authenticate-users/login/how-to/xsolla-id-login/">How to integrate user authentication via Xsolla ID</see>.
+        /// </para>
+        /// <para>
+        /// A cancelled sign-in fails with the message <c>Cancel</c>, as <see cref="Login(Action{XsollaLoginToken, XsollaLoginClientError})"/> does.
+        /// </para>
+        /// </remarks>
+        /// <param name="configuration">The login configuration.</param>
+        /// <param name="completionHandler">Callback invoked with token or error.</param>
+        public void LoginWithXsollaId(
+            XsollaClientConfiguration configuration,
+            Action<XsollaLoginToken, XsollaLoginClientError> completionHandler
+        )
+        {
+            XsollaLogger.Apply(configuration);
+
+            _loginImpl.LoginWithXsollaId(configuration,
                 onSuccess: token => completionHandler?.Invoke(token, null),
                 onError: error => completionHandler?.Invoke(null, XsollaLoginClientError.Message(error))
             );

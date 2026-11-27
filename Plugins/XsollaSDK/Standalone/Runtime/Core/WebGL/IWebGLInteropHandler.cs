@@ -9,7 +9,7 @@
         void ShowPopupAndOpenPayStation_(string url, string popupMessage, string continueButtonText, string cancelButtonText);
         void ClosePayStationWidget_();
         
-        string OpenXsollaLoginWidgetPopup_(string projectId, string locale);
+        string OpenXsollaLoginWidgetPopup_(string projectId, string locale, string socialProvider);
         string OpenXsollaLoginWidgetPopupWithConfirmation_(string projectId, string locale, string popupMessageText, string continueButtonText, string cancelButtonText);
     }
 }

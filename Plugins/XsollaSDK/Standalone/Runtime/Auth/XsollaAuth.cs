@@ -157,6 +157,31 @@ namespace Xsolla.Auth
         }
 
         /// <summary>
+        /// Authenticates the user with Xsolla ID, the Xsolla account players use across Xsolla products.
+        /// Takes the user straight to the Xsolla ID sign-in page, skipping the Xsolla Login widget.
+        /// </summary>
+        /// <remarks>
+        /// Win/Mac open the page in the system browser and take the redirect back the way the Xsolla Login widget
+        /// sign-in does, state check included. WebGL opens it in the same pop-up as the widget.
+        /// The Login project needs <b>Xsolla</b> enabled under <b>Authentication > Social login</b> in Publisher Account,
+        /// and Xsolla Wallet authentication turned off.
+        /// [More about Xsolla ID](https://developers.xsolla.com/authenticate-users/login/how-to/xsolla-id-login/).
+        /// </remarks>
+        /// <param name="onSuccess">Called after successful authentication.</param>
+        /// <param name="onError">Called after the request resulted with an error.</param>
+        /// <param name="onCancel">Called after the user closed the sign-in page.</param>
+        /// <param name="sdkType">SDK type. Used for internal analytics.</param>
+        public static void AuthWithXsollaId(XsollaSettings settings, Action onSuccess, Action<Error> onError, Action onCancel, SdkType sdkType = SdkType.Login)
+        {
+            var authenticator = new WidgetAuthenticatorFactory().Create(settings, onSuccess, onError, onCancel, locale: null, sdkType, SocialProvider.Xsolla);
+
+            if (authenticator != null)
+                authenticator.Launch();
+            else
+                onError?.Invoke(new Error(ErrorType.NotSupportedOnCurrentPlatform, errorMessage: $"Auth with Xsolla ID is not supported for this platform: {Application.platform}"));
+        }
+
+        /// <summary>
         /// Authenticates the user via Xsolla Launcher
         /// </summary>
         /// <remarks>[More about the use cases](https://developers.xsolla.com/sdk/unity/authentication/auth-via-launcher/#unity_sdk_how_to_set_up_auth_via_launcher).</remarks>
@@ -326,9 +351,10 @@ namespace Xsolla.Auth
         /// <summary>
         /// Returns URL for authentication via the specified social network in a browser.
         /// </summary>
-        /// <remarks>[More about the use cases](https://developers.xsolla.com/sdk/unity/authentication/social-auth/#sdk_how_to_set_up_web_auth_via_social_networks).</remarks>
+        /// <remarks>[More about the use cases](https://developers.xsolla.com/sdk/unity/authentication/social-auth/#sdk_how_to_set_up_web_auth_via_social_networks).
+        /// For a Login project with no OAuth 2.0 client, use <see cref="GetSocialNetworkJwtAuthUrl"/>.</remarks>
         /// <param name="provider">Name of a social network. Provider must be connected to Login in Publisher Account.
-        /// Can be `amazon`, `apple`, `baidu`, `battlenet`, `discord`, `facebook`, `github`, `google`, `kakao`, `linkedin`, `mailru`, `microsoft`, `msn`, `naver`, `ok`, `paypal`, `psn`, `qq`, `reddit`, `steam`, `twitch`, `twitter`, `vimeo`, `vk`, `wechat`, `weibo`, `yahoo`, `yandex`, `youtube`, or `xbox`.</param>
+        /// Can be `amazon`, `apple`, `baidu`, `battlenet`, `discord`, `facebook`, `github`, `google`, `kakao`, `linkedin`, `mailru`, `microsoft`, `msn`, `naver`, `ok`, `paypal`, `psn`, `qq`, `reddit`, `steam`, `twitch`, `twitter`, `vimeo`, `vk`, `wechat`, `weibo`, `xsolla` (Xsolla ID), `yahoo`, `yandex`, `youtube`, or `xbox`.</param>
         /// <param name="redirectUri">URI to redirect the user to after account confirmation, successful authentication, two-factor authentication configuration, or password reset confirmation.
         ///     Must be identical to the OAuth 2.0 redirect URIs specified in Publisher Account.
         ///     Required if there are several URIs.</param>
@@ -343,6 +369,29 @@ namespace Xsolla.Auth
                 .AddResponseType(GetResponseType())
                 .AddRedirectUri(RedirectUrlHelper.GetRedirectUrl(settings, redirectUri))
                 .AddScope(GetScope())
+                .Build();
+
+            return WebRequestHelper.Instance.AppendAnalyticsToUrl(SdkType.Login, url);
+        }
+
+        /// <summary>
+        /// Returns URL for authentication via the specified social network in a browser, for a Login project that
+        /// issues JWTs directly rather than through an OAuth 2.0 client.
+        /// </summary>
+        /// <remarks>
+        /// After sign-in, the user is redirected to <paramref name="loginUrl"/> with the user JWT in its `token`
+        /// parameter. The redirect carries no `state`.
+        /// </remarks>
+        /// <param name="provider">Name of a social network. Provider must be connected to Login in Publisher Account.</param>
+        /// <param name="loginUrl">URL to redirect the user to after authentication. Must match a Callback URL of the Login project in Publisher Account.
+        ///     Required if there are several Callback URLs.</param>
+        public static string GetSocialNetworkJwtAuthUrl(XsollaSettings settings, SocialProvider provider, string loginUrl = null)
+        {
+            var providerValue = provider.ToApiParameter();
+
+            var url = new UrlBuilder(BASE_URL + $"/social/{providerValue}/login_redirect")
+                .AddProjectId(settings.LoginId)
+                .AddParam("login_url", Uri.EscapeDataString(RedirectUrlHelper.GetRedirectUrl(settings, loginUrl)))
                 .Build();
 
             return WebRequestHelper.Instance.AppendAnalyticsToUrl(SdkType.Login, url);

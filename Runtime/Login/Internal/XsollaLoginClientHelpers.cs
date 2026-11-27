@@ -6,6 +6,14 @@ namespace Xsolla.SDK.Login
     internal class XsollaLoginClientHelpers
     {
         public const string Tag = "XsollaStoreClientHelpers";
+
+        /// <summary>
+        /// Why <c>LoginWithXsollaId</c> fails on a platform whose sign-in runs in the native Xsolla SDK.
+        /// </summary>
+        public static string XsollaIdNotSupportedMessage(string platform) =>
+            $"Xsolla ID sign-in is not supported on {platform}: the native Xsolla SDK exposes no Xsolla ID sign-in to Unity. " +
+            "Call Login() instead; with Xsolla enabled under Social login in the Login project, " +
+            "the Xsolla Login widget offers Xsolla ID among its social sign-ins.";
         
         public static XsollaLoginToken JsonToToken(string json)
         {

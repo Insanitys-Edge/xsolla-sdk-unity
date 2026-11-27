@@ -135,6 +135,43 @@ namespace Xsolla.SDK.Login
             );
         }
 
+        public void LoginWithXsollaId(XsollaClientConfiguration configuration, LoginResultFunc onSuccess, ErrorFunc onError)
+        {
+            _settings = FillFromConfiguration(configuration);
+
+            XsollaLogger.Debug(Tag, "LoginWithXsollaId");
+
+            // The Editor gets the sign-in redirect back only through its deep link URL. Unlike Login, do not fall back
+            // to a device ID sign-in: that signs in a different user than the one who asked for Xsolla ID.
+            if (Application.isEditor && string.IsNullOrEmpty(EditorProvider.Handler?.DeeplinkUrl))
+            {
+                const string error = "Xsolla ID sign-in in the Editor needs a deep link URL set for the Editor, " +
+                    "so that the sign-in redirect comes back to it";
+                XsollaLogger.Warning(Tag, $"LoginWithXsollaId: {error}");
+                onError?.Invoke(error);
+                return;
+            }
+
+            XsollaAuth.AuthWithXsollaId(
+                _settings,
+                onSuccess: () =>
+                {
+                    XsollaLogger.Debug(Tag, "LoginWithXsollaId onSuccess");
+                    onSuccess?.Invoke(TokenCurrent(_settings));
+                },
+                onError: error =>
+                {
+                    XsollaLogger.Debug(Tag, $"LoginWithXsollaId onError {error}");
+                    onError?.Invoke(error.ToString());
+                },
+                onCancel: () =>
+                {
+                    XsollaLogger.Debug(Tag, "LoginWithXsollaId onCancel");
+                    onError?.Invoke("Cancel");
+                }
+            );
+        }
+
         public void ClearToken(XsollaClientConfiguration configuration, ClearTokenResultFunc onSuccess, ErrorFunc onError)
         {
             _settings = FillFromConfiguration(configuration);

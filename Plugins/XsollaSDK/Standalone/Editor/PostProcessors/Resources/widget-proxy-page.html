@@ -29,12 +29,40 @@
         const localeMatch = fullUrl.match(/[?&]locale=([^&]+)/);
         const locale = localeMatch ? localeMatch[1] : null;
 
-        console.log("[Xsolla SDK] Launching widget with projectId:", projectId, "locale:", locale);
+        // Set when the game asks for one provider's sign-in page instead of the widget,
+        // for example "xsolla" for Xsolla ID.
+        const socialProviderMatch = fullUrl.match(/[?&]social_provider=([^&]+)/);
+        const socialProvider = socialProviderMatch ? decodeURIComponent(socialProviderMatch[1]) : null;
 
-        if (!projectId) {
+        // A provider sign-in that ends without a token, for example one the user cancelled,
+        // redirects back here with an error instead.
+        const signInError = !projectId && /[?&]error(_code|_description)?=/.test(fullUrl);
+
+        if (signInError) {
+            console.warn("[Xsolla SDK] Sign-in redirect carries an error:", fullUrl);
+            if (window.opener)
+                window.opener.postMessage({type: 'xsolla-widget-auth-close'}, '*');
+            window.close();
+        } else if (!projectId) {
             console.error("[Xsolla SDK] Missing project_id in URL.");
             document.body.innerText = "Missing project id in URL.";
+        } else if (socialProvider) {
+            if (!/^[a-z0-9_]+$/.test(socialProvider)) {
+                console.error("[Xsolla SDK] Invalid social_provider in URL:", socialProvider);
+                document.body.innerText = "Invalid social provider in URL.";
+            } else {
+                // The JWT flow of the Login API redirects back to this page with the user JWT
+                // in its `token` parameter, which the branch above hands to the game.
+                console.log("[Xsolla SDK] Opening", socialProvider, "sign-in with projectId:", projectId);
+                window.location.replace(
+                    "https://login.xsolla.com/api/social/" + socialProvider + "/login_redirect" +
+                    "?projectId=" + encodeURIComponent(decodeURIComponent(projectId)) +
+                    "&login_url=" + encodeURIComponent(window.location.origin + '/xl-widget.html')
+                );
+            }
         } else {
+            console.log("[Xsolla SDK] Launching widget with projectId:", projectId, "locale:", locale);
+
             const xl = new XsollaLogin.Widget({
                 projectId: `${projectId}`,
                 preferredLocale: locale ? locale : 'en_US',

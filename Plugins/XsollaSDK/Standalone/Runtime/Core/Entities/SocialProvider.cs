@@ -38,6 +38,11 @@ namespace Xsolla.Core
 		Msn,
 		Yandex,
 		YouTube,
-		Apple
+		Apple,
+		/// <summary>
+		/// Xsolla ID, the Xsolla account players use across Xsolla products. Shows as <b>Xsolla</b> in the
+		/// Social login list of the Login project in Publisher Account.
+		/// </summary>
+		Xsolla
 	}
 }

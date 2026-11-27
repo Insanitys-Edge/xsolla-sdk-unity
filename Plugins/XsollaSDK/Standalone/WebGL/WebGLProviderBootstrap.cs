@@ -39,9 +39,9 @@ namespace Xsolla.Core.WebGL
             public void ClosePayStationWidget_() => ClosePayStationWidget();
             
             [DllImport("__Internal")]
-            private static extern string OpenXsollaLoginWidgetPopup(string projectId, string locale);
-            public string OpenXsollaLoginWidgetPopup_(string projectId, string locale) 
-                => OpenXsollaLoginWidgetPopup(projectId, locale);
+            private static extern string OpenXsollaLoginWidgetPopup(string projectId, string locale, string socialProvider);
+            public string OpenXsollaLoginWidgetPopup_(string projectId, string locale, string socialProvider) 
+                => OpenXsollaLoginWidgetPopup(projectId, locale, socialProvider);
 
             [DllImport("__Internal")]
             private static extern string OpenXsollaLoginWidgetPopupWithConfirmation(string projectId, string locale, string popupMessageText, string continueButtonText, string cancelButtonText);

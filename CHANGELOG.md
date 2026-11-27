@@ -1,3 +1,14 @@
+## [Unreleased]
+
+### Added
+
+- Win/Mac/WebGL: `XsollaLoginClient.LoginWithXsollaId` signs the user in with Xsolla ID, taking them straight to the Xsolla ID sign-in page instead of the Xsolla Login widget. Win/Mac take the redirect back as widget sign-in does, `state` check included; WebGL opens the page in the widget's pop-up. Needs **Xsolla** enabled under Social login in the Login project
+- Android/iOS: `XsollaLoginClient.LoginWithXsollaId` fails with a message pointing to `Login()`, since the native SDK exposes no Xsolla ID sign-in to Unity
+
+### Changed
+
+- WebGL: the widget proxy page (`xl-widget.html`) closes itself and reports a cancelled sign-in when a sign-in redirect comes back with an error instead of a token (it showed "Missing project id in URL." and stayed open)
+
 ## [3.1.24] - 2026-11-20
 
 ### Added
