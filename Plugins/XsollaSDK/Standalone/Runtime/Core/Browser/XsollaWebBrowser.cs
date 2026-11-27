@@ -45,8 +45,23 @@ namespace Xsolla.Core
 			Open_(url, forcePlatformBrowser);
 		}
 		
+		/// <summary>
+		/// Test seam: when set, every URL the SDK would open in a browser goes here instead.
+		/// </summary>
+		/// <remarks>
+		/// Production never sets it (as with <c>XsollaLoginClientFactory.Override</c>). It lets tests run the sign-in
+		/// flows in the Editor without opening the system browser. Main-thread only; set and clear it around each test.
+		/// </remarks>
+		internal static Action<string> OpenUrlOverride;
+
 		static void Open_(string url, bool forcePlatformBrowser = false)
 		{
+			if (OpenUrlOverride != null)
+			{
+				OpenUrlOverride(url);
+				return;
+			}
+
 			if (Application.platform == RuntimePlatform.WebGLPlayer && !Application.isEditor)
 			{
 				XsollaWebBrowserHandlerWebGL.OpenUrlInNewTab(url);

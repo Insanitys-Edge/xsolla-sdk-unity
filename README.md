@@ -217,6 +217,21 @@ loginClient.LoginSilently((token, error) =>
 
 If **Embed social network JWT token** is on under **Authentication > Social login**, the user JWT carries the player's Xsolla ID token. The SDK already keeps that embedded token fresh when it restores a saved session.
 
+## Running the tests
+
+Edit Mode tests for Xsolla ID sign-in live in `Tests/Editor` (assembly `Xsolla.SDK.Tests`). They mock the platform login client, the browser, the Editor deep link and the WebGL bridge to the page's JavaScript, so they make no network calls and open no browser. They save and restore the PlayerPrefs keys a sign-in writes.
+
+To run them in a project that installs this package, list the package as testable in `Packages/manifest.json`:
+
+```json
+{
+  "dependencies": { "com.xsolla.sdk": "https://github.com/xsolla/xsolla-sdk-unity.git" },
+  "testables": [ "com.xsolla.sdk" ]
+}
+```
+
+Then open **Window > General > Test Runner**, select **EditMode**, and run the `Xsolla.SDK.Tests` assembly.
+
 ## Support
 
 - **GitHub Issues:** [github.com/xsolla/xsolla-sdk-unity/issues](https://github.com/xsolla/xsolla-sdk-unity/issues)

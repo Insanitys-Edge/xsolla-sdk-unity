@@ -4,6 +4,7 @@
 
 - Win/Mac/WebGL: `XsollaLoginClient.LoginWithXsollaId` signs the user in with Xsolla ID, taking them straight to the Xsolla ID sign-in page instead of the Xsolla Login widget. Win/Mac take the redirect back as widget sign-in does, `state` check included; WebGL opens the page in the widget's pop-up. Needs **Xsolla** enabled under Social login in the Login project
 - Android/iOS: `XsollaLoginClient.LoginWithXsollaId` fails with a message pointing to `Login()`, since the native SDK exposes no Xsolla ID sign-in to Unity
+- Edit Mode tests for Xsolla ID sign-in (`Tests/Editor`, assembly `Xsolla.SDK.Tests`), with mocks for the platform login client, the browser, the Editor deep link and the WebGL bridge. To keep them from opening a browser, URLs the SDK opens can be captured through an internal test seam
 
 ### Changed
 
